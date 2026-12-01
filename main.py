@@ -11,6 +11,7 @@ Usage:
     python3 main.py                  # write the line to /output/entry.txt
     python3 main.py --dest out.txt   # write it somewhere else instead
     python3 main.py --self-test      # check the 1-159 character gate
+    python3 main.py --list           # list every drafted line with its length
 """
 
 import argparse
@@ -168,6 +169,20 @@ def emit_line(dest):
     return dest.read_text(encoding="utf-8")
 
 
+def list_contenders():
+    """List every drafted line with its length and gate result.
+
+    A quick way to re-read the field before judging: the pick is
+    marked, and any line over the 159-character gate would show
+    FAIL instead of ok.
+    """
+    for i, line in enumerate(CONTENDERS, 1):
+        mark = "PICK" if line == PICK else "    "
+        print("%s %2d. [%3d chars] %s  %s"
+              % (mark, i, len(line), "ok" if gate_ok(line) else "FAIL", line))
+    return 0
+
+
 def self_check():
     """Verify the pick against the gate and report its fingerprint."""
     contenders_ok = (
@@ -199,6 +214,11 @@ def parse_args(argv):
         action="store_true",
         help="check the line against the gate instead of writing it",
     )
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="list every drafted line with its length instead of writing",
+    )
     return parser.parse_args(argv)
 
 
@@ -206,6 +226,8 @@ def main(argv=None):
     args = parse_args(argv)
     if args.self_test:
         return self_check()
+    if args.list:
+        return list_contenders()
     if not gate_ok(PICK):
         print("picked line fails the gate; refusing to write", file=sys.stderr)
         return 1
